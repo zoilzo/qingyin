@@ -48,4 +48,4 @@
 
 ## 开发者
 
-zoilzo1（个人开发者）· GitHub: [@zoilzo](https://github.com/zoilzo)
+zoilzo（个人开发者）· GitHub: [@zoilzo](https://github.com/zoilzo)
