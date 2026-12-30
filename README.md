@@ -2,13 +2,13 @@
 
 轻音是一个本地优先的 Android 音乐播放器：本地曲库管理、多平台在线搜索/播放/下载、后台播放与悬浮窗、AI 助手、云同步、轻音社区以及账号中心。
 
-- 当前版本：**2.47.3**（versionCode 70，正式签名包）
+- 当前版本：**2.47.4**（versionCode 71，正式签名包）
 - 更新日志与下载：见本仓库 **Releases** 页面 → <https://github.com/zoilzo/qingyin/releases/latest>
 - 系统要求：Android 8.0+（API 26+）
 
 ## 下载与安装
 
-1. 在 Releases 页面下载最新 APK（文件名形如 `轻音-Android-2.47.3-release.apk`），并核对同目录 `.sha256.txt`。
+1. 在 Releases 页面下载最新 APK（文件名 `QingYin-Android-2.47.4-release.apk`），并核对同目录 `.sha256.txt`。
 2. 安装时允许「安装未知来源应用」。
 3. 首次启动会弹出《用户协议》与《隐私政策》，勾选同意后即可使用（**不注册账号也可离线使用**）。
 4. 应用内「我的 → 检查更新」或在启动时自动检查 GitHub Releases 新版本并提示下载安装。
