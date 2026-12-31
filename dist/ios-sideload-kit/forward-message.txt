@@ -1,0 +1,3 @@
+轻音 iPhone 版｜先看「设置 → 通用 → 关于本机 → 系统版本」，再打开包里的 README-给iOS用户.md。
+iOS 15+ 推荐借 Windows 电脑装一次 SideStore：https://sidestore.io/ 。有 Mac 或临时安装用 https://sideloadly.io/ 。用自己的免费 Apple 账户，7 天内续签，同时最多 3 个侧载 App。已有 TrollStore 请看兼容表，17.0.1+ 不支持；iOS 14 必须有专用包。
+请用我发的对应 .ipa，没收到先问我要。别发密码或验证码。装好后点「导入」选自己的音乐。

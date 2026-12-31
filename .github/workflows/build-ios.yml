@@ -1,0 +1,67 @@
+name: QingYin iOS unsigned
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'ios/**']
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios.yml'
+      - 'dist/ios-sideload-kit/**'
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify toolchain and project
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          plutil -lint ios/Info.plist ios/QingYin.xcodeproj/project.pbxproj
+          python3 ios/tests/check.py
+      - name: Playback and library tests
+        run: |
+          mkdir -p .build
+          xcrun --sdk macosx clang -std=c11 -Wall -Wextra -Werror ios/tests/core.c -o .build/core
+          .build/core
+          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -import-objc-header ios/Core.h ios/Library.swift ios/tests/LibraryChecks.swift -o .build/state
+          .build/state
+      - name: Build and verify device IPA
+        run: bash ios/build.sh 15.0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: QingYin-iOS-2.48.0-unsigned
+          path: |
+            .build/QingYin-2.48.0-unsigned.ipa
+            .build/QingYin-2.48.0-unsigned.ipa.sha256
+            dist/ios-sideload-kit/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Try older deployment target
+        id: older
+        continue-on-error: true
+        run: bash ios/build.sh 14.0
+      - uses: actions/upload-artifact@v7
+        if: steps.older.outcome == 'success'
+        with:
+          name: QingYin-iOS14-2.48.0-unsigned
+          path: |
+            .build/QingYin-iOS14-2.48.0-unsigned.ipa
+            .build/QingYin-iOS14-2.48.0-unsigned.ipa.sha256
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record compatibility result
+        run: echo "iOS 15+ built. iOS 14 compatibility build — ${{ steps.older.outcome }}" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,41 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		000000000000000000000014 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "QingYin.swift"; sourceTree = "<group>"; };
+		000000000000000000000028 = { isa = PBXBuildFile; fileRef = 000000000000000000000014; };
+		000000000000000000000015 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Library.swift"; sourceTree = "<group>"; };
+		000000000000000000000029 = { isa = PBXBuildFile; fileRef = 000000000000000000000015; };
+		000000000000000000000016 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Player.swift"; sourceTree = "<group>"; };
+		00000000000000000000002A = { isa = PBXBuildFile; fileRef = 000000000000000000000016; };
+		000000000000000000000017 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Import.swift"; sourceTree = "<group>"; };
+		00000000000000000000002B = { isa = PBXBuildFile; fileRef = 000000000000000000000017; };
+		000000000000000000000018 = { isa = PBXFileReference; lastKnownFileType = image.png; path = "Mark.png"; sourceTree = "<group>"; };
+		00000000000000000000002C = { isa = PBXBuildFile; fileRef = 000000000000000000000018; };
+		000000000000000000000019 = { isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon60@2x.png"; sourceTree = "<group>"; };
+		00000000000000000000002D = { isa = PBXBuildFile; fileRef = 000000000000000000000019; };
+		00000000000000000000001A = { isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon60@3x.png"; sourceTree = "<group>"; };
+		00000000000000000000002E = { isa = PBXBuildFile; fileRef = 00000000000000000000001A; };
+		00000000000000000000001B = { isa = PBXFileReference; lastKnownFileType = image.png; path = "Launch.png"; sourceTree = "<group>"; };
+		00000000000000000000002F = { isa = PBXBuildFile; fileRef = 00000000000000000000001B; };
+		000000000000000000000001 = { isa = PBXProject; buildConfigurationList = 000000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = "zh-Hans"; knownRegions = ("zh-Hans", en, Base); mainGroup = 000000000000000000000003; productRefGroup = 000000000000000000000004; targets = (000000000000000000000005); };
+		000000000000000000000003 = { isa = PBXGroup; children = (000000000000000000000014, 000000000000000000000015, 000000000000000000000016, 000000000000000000000017, 000000000000000000000018, 000000000000000000000019, 00000000000000000000001A, 00000000000000000000001B, 000000000000000000000010, 000000000000000000000011, 000000000000000000000004); sourceTree = "<group>"; };
+		000000000000000000000004 = { isa = PBXGroup; children = (000000000000000000000006); name = Products; sourceTree = "<group>"; };
+		000000000000000000000005 = { isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000007; buildPhases = (000000000000000000000008, 000000000000000000000009, 00000000000000000000000A); buildRules = (); dependencies = (); name = QingYin; productName = QingYin; productReference = 000000000000000000000006; productType = "com.apple.product-type.application"; };
+		000000000000000000000006 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QingYin.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000002 = { isa = XCConfigurationList; buildConfigurations = (00000000000000000000000B, 00000000000000000000000C); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		000000000000000000000007 = { isa = XCConfigurationList; buildConfigurations = (00000000000000000000000D, 00000000000000000000000E); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		000000000000000000000008 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000028, 000000000000000000000029, 00000000000000000000002A, 00000000000000000000002B); runOnlyForDeploymentPostprocessing = 0; };
+		000000000000000000000009 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		00000000000000000000000A = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (00000000000000000000002C, 00000000000000000000002D, 00000000000000000000002E, 00000000000000000000002F); runOnlyForDeploymentPostprocessing = 0; };
+		00000000000000000000000B = { isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 15.0; CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; }; name = Debug; };
+		00000000000000000000000C = { isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 15.0; CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 5.0; }; name = Release; };
+		00000000000000000000000D = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_NAME = QingYin; PRODUCT_BUNDLE_IDENTIFIER = io.github.zoilzo.qingyin; TARGETED_DEVICE_FAMILY = 1; INFOPLIST_FILE = Info.plist; SWIFT_OBJC_BRIDGING_HEADER = Core.h; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; ENABLE_USER_SCRIPT_SANDBOXING = YES; }; name = Debug; };
+		00000000000000000000000E = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_NAME = QingYin; PRODUCT_BUNDLE_IDENTIFIER = io.github.zoilzo.qingyin; TARGETED_DEVICE_FAMILY = 1; INFOPLIST_FILE = Info.plist; SWIFT_OBJC_BRIDGING_HEADER = Core.h; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; ENABLE_USER_SCRIPT_SANDBOXING = YES; }; name = Release; };
+		000000000000000000000010 = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Core.h; sourceTree = "<group>"; };
+		000000000000000000000011 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+	};
+	rootObject = 000000000000000000000001;
+}

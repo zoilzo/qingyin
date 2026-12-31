@@ -1,0 +1,12 @@
+/.build/
+.DS_Store
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.key
+*.ipa
+*.zip
+.env*
+__pycache__/
+/.build-ios.*/
