@@ -134,10 +134,14 @@ struct TrackRows: View {
 struct Community: View {
     @ObservedObject var player: Player
     @ObservedObject var api: Account
-    @State private var query = "", name = "", intro = ""
-    @State private var items = [Object](), staged = [Object]()
+    @State private var query = ""
+    @State private var name = ""
+    @State private var intro = ""
+    @State private var items = [Object]()
+    @State private var staged = [Object]()
     @State private var publish = false
-    @State private var next = "", path = ""
+    @State private var next = ""
+    @State private var path = ""
     private func load(_ base:String,more:Bool = false) {
         api.run {
             let extra = more ? (base.contains("?") ? "&":"?")+"cursor="+(next.addingPercentEncoding(withAllowedCharacters:.alphanumerics) ?? "") : ""
@@ -199,7 +203,8 @@ struct SharePanel: View {
     let id: String
     @State private var share = Object()
     @State private var remove = false
-    @State private var reason = "other", detail = ""
+    @State private var reason = "other"
+    @State private var detail = ""
     @Environment(\.presentationMode) private var presentation
     private var path: String { "community/shares/"+id }
     private var author: String { share.obj("author").str("id") }

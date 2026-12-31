@@ -17,7 +17,9 @@ struct Studio: View {
     @ObservedObject var player: Player
     let song: Song
     @State private var details = Details()
-    @State private var title = "", artist = "", album = ""
+    @State private var title = ""
+    @State private var artist = ""
+    @State private var album = ""
     @State private var hits = [Hit]()
     @State private var lines = [Line]()
     @State private var message = ""
@@ -216,4 +218,93 @@ struct Studio: View {
             save()
         }
     }
+}
+
+struct DayMix {
+    static func title(_ hour: Int) -> String {
+        switch hour {
+        case 5...8: return "清晨 · 慢慢醒"
+        case 9...11: return "上午 · 专注模式"
+        case 12...13: return "午后 · 松一口气"
+        case 14...17: return "下午 · 提神"
+        case 18...20: return "傍晚 · 收工"
+        case 21...23: return "夜 · 安静一点"
+        default: return "深夜 · 只剩音乐"
+        }
+    }
+    static func make(_ songs: [Song], shelf: Shelf, seed: Int) -> [UUID] {
+        let favorites = Set(shelf.favorites)
+        let artists = Set(songs.filter{favorites.contains($0.id)}.map(\.artist))
+        let played = Set(shelf.recent.prefix(10))
+        let hour = Int(Date().timeIntervalSince1970/3600)
+        let scored = songs.map { s -> (UUID,Int) in
+            let value = s.id.uuidString.utf8.reduce(UInt64(hour+seed)) { ($0 ^ UInt64($1)) &* 1099511628211 }
+            var score = Int(value % 100)
+            if favorites.contains(s.id) { score += 20 }
+            if artists.contains(s.artist) { score += 15 }
+            if played.contains(s.id) { score -= 25 }
+            return (s.id,score)
+        }
+        return scored.sorted{$0.1 > $1.1}.prefix(25).map{$0.0}
+    }
+}
+
+struct BatchMatch: View {
+    @ObservedObject var player: Player
+    @State private var job: Task<Void,Never>?
+    @State private var status = "跳过手动确认的歌曲，只补充缺少的歌手、专辑和封面。"
+    @State private var lyrics = false
+    @State private var confirmed = false
+    var body: some View {
+        Form {
+            Text("将逐首发送歌名、歌手到 QQ 音乐、网易云和酷我，不发送音频。已有的歌词和手动标签保留。请在前台等待。")
+            Toggle("同时填补空白歌词",isOn:$lyrics).disabled(job != nil)
+            Text(status)
+            if job == nil { Button("批量补全") { confirmed = true } }
+            else { Button("停止") { job?.cancel() } }
+        }.navigationTitle("曲库整理").onDisappear { job?.cancel() }
+        .alert(isPresented:$confirmed) {
+            Alert(title:Text("为曲库联网匹配？"),primaryButton:.default(Text("开始")) {
+                job = Task { await run() }
+            },secondaryButton:.cancel())
+        }
+    }
+    @MainActor private func run() async {
+        defer { job = nil }
+        let songs = player.library.songs
+        var count = 0, missed = 0
+        for (i,s) in songs.enumerated() {
+            if Task.isCancelled { break }
+            status = "\(i+1)/\(songs.count) · " + s.title
+            guard var d = try? Details.load(s.id), !d.confirmed else { continue }
+            let art = Files.picture(s.id)
+            let missing = !FileManager.default.fileExists(atPath:art.path)
+            guard missing || s.artist == "未知歌手" || s.album.isEmpty || (lyrics && d.lyrics.isEmpty) else { continue }
+            let original = d
+            let all = await Catalog.search(s)
+            guard let h = Match.consensus(all),d.accept(h,manual:false) else { missed += 1; continue }
+            if lyrics && d.lyrics.isEmpty && !Task.isCancelled,
+               let (found,lrc,tr) = await Catalog.bestLyrics(all.filter{$0.score >= 50},duration:s.length) {
+                d.lyrics = lrc; d.translation = tr; d.lyricSource = found.label
+            }
+            let data = missing && !Task.isCancelled ? await Catalog.image(h) : nil
+            guard !Task.isCancelled, (try? Details.load(s.id)) == original,
+                  player.library.songs.contains(s) else { continue }
+            do {
+                try d.write(s.id)
+                if let data = data,let image = thumbnail(data) { try? image.write(to:art,options:.withoutOverwriting) }
+                let singer = s.artist == "未知歌手" && !h.artist.isEmpty ? h.artist : s.artist
+                player.retag(s.id,s.title,singer,s.album.isEmpty ? h.album:s.album)
+                count += 1
+            } catch { missed += 1 }
+            try? await Task.sleep(nanoseconds:350_000_000)
+        }
+        status = (Task.isCancelled ? "已停止":"完成") + " · 匹配 \(count) 首，未匹配或写入失败 \(missed) 首"
+    }
+}
+
+func thumbnail(_ data: Data) -> Data? {
+    guard let source = CGImageSourceCreateWithData(data as CFData,nil),
+          let image = CGImageSourceCreateThumbnailAtIndex(source,0,[kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceThumbnailMaxPixelSize:1000] as CFDictionary) else { return nil }
+    return UIImage(cgImage:image).jpegData(compressionQuality:0.9)
 }

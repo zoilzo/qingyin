@@ -31,6 +31,8 @@ struct Shelf: Codable {
 
 struct CollectionPanel: View {
     @ObservedObject var player: Player
+    @State private var mix = [UUID]()
+    @State private var shuffle = 0
     @State private var name = ""
     @State private var group = "收藏"
     @State private var selection = ""
@@ -61,6 +63,16 @@ struct CollectionPanel: View {
     var body: some View {
         NavigationView {
             List {
+                Section(header:Text("今日歌单 · "+DayMix.title(Calendar.current.component(.hour,from:Date())))) {
+                    Button("播放本小时推荐") {
+                        player.start(DayMix.make(all,shelf:shelf,seed:shuffle)); presentation.wrappedValue.dismiss()
+                    }.disabled(all.isEmpty)
+                    Button("换一批") { shuffle += 1; mix = DayMix.make(all,shelf:shelf,seed:shuffle) }
+                    ForEach(mix.prefix(5),id:\.self) { id in
+                        if let song = all.first(where:{$0.id == id}) { Text(song.title+" · "+song.artist).font(.caption) }
+                    }
+                    NavigationLink("批量补全标签、封面与歌词",destination:BatchMatch(player:player))
+                }.onAppear { mix = DayMix.make(all,shelf:shelf,seed:shuffle) }
                 Section(header:Text("播放设置")) {
                     Picker("外观",selection:$theme) {
                         Text("跟随系统").tag(0); Text("浅色").tag(1); Text("深色").tag(2)

@@ -93,11 +93,20 @@ struct AccountPanel: View {
     @ObservedObject var player: Player
     @StateObject private var api = Account()
     @Environment(\.presentationMode) private var presentation
-    @State private var email = "", password = "", code = "", nickname = "", invite = "", nextPassword = ""
-    @State private var mode = 0, avatar = 0
-    @State private var agreed = false, deleting = false
-    @State private var notices = [Object](), feedback = [Object]()
-    @State private var content = "", category = "suggestion"
+    @State private var email = ""
+    @State private var password = ""
+    @State private var code = ""
+    @State private var nickname = ""
+    @State private var invite = ""
+    @State private var nextPassword = ""
+    @State private var mode = 0
+    @State private var avatar = 0
+    @State private var agreed = false
+    @State private var deleting = false
+    @State private var notices = [Object]()
+    @State private var feedback = [Object]()
+    @State private var content = ""
+    @State private var category = "suggestion"
     var body: some View {
         NavigationView {
             VStack {

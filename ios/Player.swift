@@ -111,9 +111,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func retag(_ id: UUID,_ title: String,_ artist: String,_ album: String) {
-        guard let old = library.selected, old.id == id else { return }
-        library.songs[library.index] = Song(id:id,file:old.file,title:title,artist:artist,album:album,length:old.length)
-        restoreCover(); save(); publish()
+        guard let i = library.songs.firstIndex(where:{$0.id == id}) else { return }
+        let old = library.songs[i]
+        library.songs[i] = Song(id:id,file:old.file,title:title,artist:artist,album:album,length:old.length)
+        if library.selected?.id == id { restoreCover(); publish() }
+        save()
     }
     func speed(_ value: Float) {
         guard (0.5...2).contains(value) else { return }
