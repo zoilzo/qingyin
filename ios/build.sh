@@ -18,7 +18,7 @@ xcodebuild -project ios/QingYin.xcodeproj -target QingYin -configuration Release
 app="$root/Payload/QingYin.app"
 ditto "$root/app/QingYin.app" "$app"
 plutil -lint "$app/Info.plist"
-xcrun lipo -verify_arch arm64 "$app/QingYin"
+xcrun lipo "$app/QingYin" -verify_arch arm64
 if codesign -d "$app/QingYin" 2>/dev/null; then
   codesign --remove-signature "$app/QingYin"
 fi

@@ -11,7 +11,7 @@
 
 1. 仓库所有者检查准备公开的 iOS 文件，使用本人 GitHub 权限推送 ios/ 开头的分支。只在公开仓库启用本任务。代码和工作流将公开，原 Android、Windows 和服务端工程不会被提交。
 2. 打开 https://github.com/zoilzo/qingyin/actions ，按分支和提交号选择 QingYin iOS unsigned。首次在非默认分支通过 push 触发。合入默认分支后也可以 Run workflow。若禁用了 Actions，需由仓库所有者允许 GitHub 官方 Actions。
-3. 工作流只请求 contents: read，checkout 不持久化凭据。使用标准 macos-15、Xcode 16.4、系统 Python 和 clang，无需包管理器、证书、Secrets 或 Apple 登录。私有仓库自动跳过。不得把签名材料加入仓库。
+3. 工作流只请求 contents: read，checkout 不持久化凭据。使用标准 macos-15-intel、Xcode 16.4、系统 Python 和 clang，无需包管理器、证书、Secrets 或 Apple 登录。私有仓库自动跳过。不得把签名材料加入仓库。
 4. 主任务先执行结构、C、Swift 测试，再用 iphoneos、arm64 编译并检查 IPA。兼容任务尝试部署到 iOS 14，失败不影响主包。看运行摘要确认兼容包状态，不能以主任务通过推断 iOS 14 通过。
 5. 登录 GitHub 后在运行页底部 Artifacts 下载 QingYin-iOS-2.48.0-unsigned，七天内保存。解压后找到 QingYin-2.48.0-unsigned.ipa 及同名 .sha256，工具包在 dist/ios-sideload-kit。可选的 QingYin-iOS14-2.48.0-unsigned 仅对应 iOS 14。使用 Get-FileHash -Algorithm SHA256 核对后把对应 IPA 和指南发给用户。不要把源码 ZIP 当成应用。此任务不会创建 Release 或联系任何用户。
 6. 安装、登录、信任和续签由每位用户本人在设备上完成，见 [安装分流](../dist/ios-sideload-kit/README-给iOS用户.md)。
