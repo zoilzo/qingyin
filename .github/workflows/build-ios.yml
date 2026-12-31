@@ -35,16 +35,16 @@ jobs:
           mkdir -p .build
           xcrun --sdk macosx clang -std=c11 -Wall -Wextra -Werror ios/tests/core.c -o .build/core
           .build/core
-          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -import-objc-header ios/Core.h ios/Library.swift ios/tests/LibraryChecks.swift -o .build/state
+          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -import-objc-header ios/Core.h ios/Library.swift ios/Matching.swift ios/tests/LibraryChecks.swift -o .build/state
           .build/state
       - name: Build and verify device IPA
         run: bash ios/build.sh 15.0
       - uses: actions/upload-artifact@v7
         with:
-          name: QingYin-iOS-2.48.0-unsigned
+          name: QingYin-iOS-2.47.4-unsigned
           path: |
-            .build/QingYin-2.48.0-unsigned.ipa
-            .build/QingYin-2.48.0-unsigned.ipa.sha256
+            .build/QingYin-2.47.4-unsigned.ipa
+            .build/QingYin-2.47.4-unsigned.ipa.sha256
             dist/ios-sideload-kit/
           include-hidden-files: true
           if-no-files-found: error
@@ -56,10 +56,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: steps.older.outcome == 'success'
         with:
-          name: QingYin-iOS14-2.48.0-unsigned
+          name: QingYin-iOS14-2.47.4-unsigned
           path: |
-            .build/QingYin-iOS14-2.48.0-unsigned.ipa
-            .build/QingYin-iOS14-2.48.0-unsigned.ipa.sha256
+            .build/QingYin-iOS14-2.47.4-unsigned.ipa
+            .build/QingYin-iOS14-2.47.4-unsigned.ipa.sha256
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7

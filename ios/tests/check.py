@@ -39,7 +39,7 @@ for name, width in [("Mark",512),("Icon60@2x",120),("Icon60@3x",180),("Launch",9
     assert raw[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",raw[16:24]) == (width,width)
 meta = plistlib.loads((ios / "Info.plist").read_bytes())
 assert meta["UIBackgroundModes"] == ["audio"] and "UILaunchScreen" in meta
-assert meta["CFBundleVersion"] == "72"
+assert meta["CFBundleVersion"] == "73"
 assert "io.github.zoilzo.qingyin" in project
 assert not list(ios.rglob("*.mp3")) and not list(ios.rglob("*.m4a"))
 print("PASS Xcode references, property list and image dimensions")

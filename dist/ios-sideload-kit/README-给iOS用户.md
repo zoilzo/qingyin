@@ -8,8 +8,8 @@
 
 | 你的系统 | 对应文件 |
 |---|---|
-| iOS 15 或更新 | QingYin-2.48.0-unsigned.ipa |
-| iOS 14 | 仅限单独构建成功并提供的 QingYin-iOS14-2.48.0-unsigned.ipa。没有此包请暂停，主包不兼容。测试版系统不保证能运行。 |
+| iOS 15 或更新 | QingYin-2.47.4-unsigned.ipa |
+| iOS 14 | 仅限单独构建成功并提供的 QingYin-iOS14-2.47.4-unsigned.ipa。没有此包请暂停，主包不兼容。测试版系统不保证能运行。 |
 | iOS 13 及以下 | 本版不支持 |
 
 文件名中的 unsigned 表示尚未签名。普通 iPhone 直接点它不能完成安装。

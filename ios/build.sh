@@ -23,4 +23,4 @@ if codesign -d "$app/QingYin" 2>/dev/null; then
   codesign --remove-signature "$app/QingYin"
 fi
 if codesign -d "$app/QingYin" 2>/dev/null; then exit 1; fi
-python3 ios/package.py "$app" ".build/$label-2.48.0-unsigned.ipa" "$minimum"
+python3 ios/package.py "$app" ".build/$label-2.47.4-unsigned.ipa" "$minimum"

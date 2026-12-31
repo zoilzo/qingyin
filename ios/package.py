@@ -12,8 +12,8 @@ def validate(app, minimum):
     for key, value in {
         "CFBundleIdentifier": "io.github.zoilzo.qingyin",
         "CFBundleExecutable": "QingYin",
-        "CFBundleShortVersionString": "2.48.0",
-        "CFBundleVersion": "72",
+        "CFBundleShortVersionString": "2.47.4",
+        "CFBundleVersion": "73",
         "MinimumOSVersion": minimum,
         "UIBackgroundModes": ["audio"],
     }.items():

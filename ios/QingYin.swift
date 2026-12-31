@@ -4,13 +4,17 @@ import UniformTypeIdentifiers
 @main
 struct QingYin: App {
     @StateObject private var player = Player()
+    @AppStorage("theme") private var theme = 0
     var body: some Scene {
-        WindowGroup { Home(player: player) }
+        WindowGroup { Home(player: player).preferredColorScheme(theme == 0 ? nil : (theme == 1 ? .light : .dark)) }
     }
 }
 
 struct Home: View {
     @ObservedObject var player: Player
+    @State private var studio: Song?
+    @State private var collection = false
+    @State private var account = false
     @State private var picker = false
     @State private var removal: Song?
     @State private var search = ""
@@ -33,6 +37,8 @@ struct Home: View {
             HStack {
                 Text("轻音").font(.largeTitle.bold())
                 Spacer()
+                Button(action:{ collection = true }) { Image(systemName:"music.note.list").frame(width:38,height:44) }.accessibilityLabel("我的音乐")
+                Button(action:{ account = true }) { Image(systemName:"person.crop.circle").frame(width:38,height:44) }.accessibilityLabel("账号中心")
                 if player.importing { ProgressView() }
                 Button(action: { picker = true }) {
                     Label("导入", systemImage: "plus").font(.headline).padding(.horizontal, 14)
@@ -43,6 +49,9 @@ struct Home: View {
                 ScrollView {
                     VStack(spacing: 18) {
                         deck(song)
+                        Button(action:{ studio = song }) {
+                            Label("歌词 · 智能匹配 · 编辑",systemImage:"text.alignleft")
+                        }
                         HStack {
                             Text("播放队列").font(.headline)
                             Text("\(state.songs.count)").foregroundColor(.secondary)
@@ -70,6 +79,9 @@ struct Home: View {
             }
         }
         .accentColor(ocean)
+        .sheet(item:$studio) { song in Studio(player:player,song:song) }
+        .sheet(isPresented:$collection) { CollectionPanel(player:player) }
+        .sheet(isPresented:$account) { AccountPanel(player:player) }
         .fileImporter(isPresented: $picker, allowedContentTypes: [.audio], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let urls): player.add(urls)
@@ -156,9 +168,17 @@ struct Home: View {
                     Text(clock(track.length)).font(.caption).foregroundColor(.secondary)
                 }.contentShape(Rectangle())
             }
-            Button(action: { removal = track }) {
-                Image(systemName: "minus.circle").foregroundColor(.secondary).frame(width: 44, height: 50)
-            }.accessibilityLabel(Text("移除" + track.title))
+            Button(action: { player.shelf.toggle(track.id) }) {
+                Image(systemName:player.shelf.favorites.contains(track.id) ? "heart.fill":"heart").foregroundColor(.pink).frame(width:38,height:44)
+            }.accessibilityLabel(Text("收藏" + track.title))
+            Menu {
+                Button("移除本地副本") { removal = track }
+                ForEach(player.shelf.lists.keys.sorted(),id:\.self) { name in
+                    Button((player.shelf.lists[name]?.contains(track.id) == true ? "移出 ":"加入 ") + name) { player.shelf.toggle(track.id,list:name) }
+                }
+            } label:  {
+                Image(systemName: "ellipsis").foregroundColor(.secondary).frame(width: 44, height: 50)
+            }.accessibilityLabel(Text("更多" + track.title))
         }.padding(.vertical, 6)
     }
 }

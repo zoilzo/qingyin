@@ -9,6 +9,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var cover: UIImage?
     @Published private(set) var importing = false
     @Published var notice: String?
+    @Published var shelf = Shelf.load()
+    @Published var deadline: Date?
     private let session = AVAudioSession.sharedInstance()
     private var audio: AVAudioPlayer?
     private var generation: UInt64 = 0
@@ -38,7 +40,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         listen(UIApplication.didEnterBackgroundNotification) { owner, _ in owner.save() }
         listen(UIApplication.willTerminateNotification) { owner, _ in owner.save() }
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            if let end = self?.deadline, end <= Date() { self?.deadline = nil; self?.pause(); return }
             guard let self = self, self.playing, let a = self.audio, a.isPlaying else { return }
+            if let id = self.library.selected?.id { self.shelf.listened[id,default:0] += 0.5 }
             self.library.seconds = a.currentTime
             if Date().timeIntervalSince(self.lastSave) >= 5 { self.save() }
         }
@@ -88,10 +92,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let auto = playing && current
         let newIndex = qy_after_delete(Int32(library.songs.count), Int32(library.index), Int32(i))
         if current { stopAudio(); library.seconds = 0 }
+        shelf.forget(id)
         let song = library.songs.remove(at: i)
         library.index = max(0, Int(newIndex))
         history.removeAll { $0 == id }
-        if current { restoreCover() }
+        if current { shelf.active = []; history = []; restoreCover() }
         save()
         if auto && library.selected != nil { play() } else { publish() }
         if library.songs.isEmpty { deactivate() }
@@ -101,9 +106,26 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 try? FileManager.default.removeItem(at: Files.folder.appendingPathComponent(song.file))
             }
             try? FileManager.default.removeItem(at: Files.picture(id))
+            try? FileManager.default.removeItem(at: Details.url(id))
         }
     }
 
+    func retag(_ id: UUID,_ title: String,_ artist: String,_ album: String) {
+        guard let old = library.selected, old.id == id else { return }
+        library.songs[library.index] = Song(id:id,file:old.file,title:title,artist:artist,album:album,length:old.length)
+        restoreCover(); save(); publish()
+    }
+    func speed(_ value: Float) {
+        guard (0.5...2).contains(value) else { return }
+        shelf.rate = value; audio?.rate = value; save(); publish()
+    }
+    func sleep(_ minutes: Int) {
+        deadline = minutes > 0 ? Date().addingTimeInterval(Double(minutes)*60) : nil
+    }
+    func start(_ ids: [UUID], at id: UUID? = nil) {
+        guard let target = id ?? ids.first, let i = library.songs.firstIndex(where:{$0.id == target}) else { return }
+        history = []; shelf.active = ids; choose(i)
+    }
     func changeMode() {
         library.mode = (library.mode + 1) % 4
         history.removeAll()
@@ -128,6 +150,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func choose(_ index: Int) {
         guard library.songs.indices.contains(index) else { return }
+        if !shelf.active.isEmpty && !shelf.active.contains(library.songs[index].id) { shelf.active = []; history = [] }
         if library.mode == 3 && index != library.index, let old = library.selected {
             history = Array((history + [old.id]).suffix(100))
         }
@@ -148,7 +171,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             play()
             return
         }
-        let i = qy_next(Int32(library.songs.count), Int32(library.index), direction,
+        let order = shelf.active.isEmpty ? library.songs.map(\.id) : shelf.active
+        guard let id = library.selected?.id, let pos = order.firstIndex(of:id) else { return }
+        let i = qy_next(Int32(order.count), Int32(pos), direction,
                         Int32(library.mode), UInt32.random(in: 0...UInt32.max))
         if i < 0 {
             stopAudio()
@@ -156,7 +181,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             save()
             publish()
             deactivate()
-        } else { choose(Int(i)) }
+        } else if let target = library.songs.firstIndex(where:{$0.id == order[Int(i)]}) { choose(target) }
     }
 
     func toggle() { playing ? pause() : play() }
@@ -169,12 +194,15 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             try session.setActive(true)
             let a = try AVAudioPlayer(contentsOf: Files.folder.appendingPathComponent(song.file))
             a.delegate = self
+            a.enableRate = true
+            a.rate = shelf.rate
             a.volume = library.volume
             a.currentTime = qy_bound(library.seconds, max(0, a.duration - 0.05))
             guard a.prepareToPlay(), a.play() else { throw CocoaError(.fileReadCorruptFile) }
             generation &+= 1
             audio = a
             playing = true
+            shelf.recent = Array(([song.id]+shelf.recent.filter{$0 != song.id}).prefix(200))
         } catch {
             stopAudio()
             deactivate()
@@ -240,6 +268,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private func save() {
         lastSave = Date()
+        shelf.save()
         library.persist(.standard)
     }
 
@@ -254,7 +283,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             MPMediaItemPropertyTitle: s.title, MPMediaItemPropertyArtist: s.artist,
             MPMediaItemPropertyAlbumTitle: s.album, MPMediaItemPropertyPlaybackDuration: s.length,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: library.seconds,
-            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
+            MPNowPlayingInfoPropertyPlaybackRate: playing ? Double(shelf.rate) : 0.0
         ]
         if let image = cover {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
