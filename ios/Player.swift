@@ -24,6 +24,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     override init() {
         super.init()
+        let valid = Set(library.songs.map(\.id))
+        shelf.active = shelf.active.filter{valid.contains($0)}
+        if let id = library.selected?.id, !shelf.active.contains(id) { shelf.active = [] }
         restoreCover()
         commands()
         listen(AVAudioSession.interruptionNotification) { owner, note in owner.interruption(note) }

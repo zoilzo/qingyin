@@ -156,7 +156,8 @@ struct Community: View {
             List {
                 Section {
                     TextField("搜索歌单",text:$query)
-                    Button("查看社区歌单") { load("shares?q="+(query.addingPercentEncoding(withAllowedCharacters:.alphanumerics) ?? "")) }
+                    Button("查看社区歌单") { load(query.isEmpty ? "shares" : "shares?q="+(query.addingPercentEncoding(withAllowedCharacters:.alphanumerics) ?? "")) }
+                    NavigationLink("我的社区主页",destination:AuthorPanel(player:player,api:api,id:api.user.str("id")))
                     Button("我的发布") { load("me/shares") }
                 }
                 Section(header:Text("发布已确认的平台曲目")) {
@@ -221,6 +222,7 @@ struct SharePanel: View {
             List {
                 if !share.isEmpty {
                     Section(header:Text(share.obj("author").str("nickname"))) {
+                        NavigationLink("查看作者主页",destination:AnyView(AuthorPanel(player:player,api:api,id:author)))
                         Text(share.str("description"))
                         Button(share["liked"] as? Bool == true ? "取消点赞":"点赞") { change("liked",path+"/like") }
                         Button(share["favorited"] as? Bool == true ? "取消收藏":"收藏歌单") { change("favorited",path+"/favorite") }
@@ -254,5 +256,54 @@ struct SharePanel: View {
                 api.run { _ = try await api.request(path,"DELETE"); presentation.wrappedValue.dismiss() }
             },secondaryButton:.cancel())
         }
+    }
+}
+
+struct AuthorPanel: View {
+    @ObservedObject var player: Player
+    @ObservedObject var api: Account
+    let id: String
+    @State private var profile = Object()
+    @State private var rows = [Object]()
+    @State private var kind = "shares"
+    @State private var cursor = ""
+    @State private var selected = ""
+    private var path: String { "community/users/" + (selected.isEmpty ? id : selected) }
+    private func load(_ more: Bool = false) {
+        let base = path
+        api.run {
+            if !more {
+                rows = []; cursor = ""
+                let data = try await api.request(base)
+                profile = data.obj("user").isEmpty ? data : data.obj("user")
+            }
+            let suffix = more ? "?cursor="+(cursor.addingPercentEncoding(withAllowedCharacters:.alphanumerics) ?? "") : ""
+            let data = try await api.request(base+"/"+kind+suffix)
+            rows += data.rows("items")
+            cursor = data.str("nextCursor")
+        }
+    }
+    var body: some View {
+        VStack {
+            Status(api:api)
+            List {
+                Section(header:Text(profile.str("nickname"))) {
+                    Text("歌单 "+profile.str("shareCount")+" · 关注 "+profile.str("followingCount")+" · 粉丝 "+profile.str("followerCount"))
+                    if !selected.isEmpty { Button("返回原主页") { selected = ""; kind = "shares"; load() } }
+                    Picker("主页内容",selection:$kind) {
+                        Text("歌单").tag("shares"); Text("关注").tag("following"); Text("粉丝").tag("followers")
+                    }.pickerStyle(SegmentedPickerStyle()).onChange(of:kind) { _ in load() }
+                }
+                ForEach(rows.indices,id:\.self) { i in
+                    let row = rows[i]
+                    if kind == "shares" {
+                        NavigationLink(row.str("name"),destination:SharePanel(player:player,api:api,id:row.str("id")))
+                    } else {
+                        Button(row.str("nickname")) { selected = row.str("id"); kind = "shares"; load() }
+                    }
+                }
+                if !cursor.isEmpty { Button("下一页") { load(true) } }
+            }.disabled(api.busy)
+        }.navigationTitle("社区主页").onAppear { if profile.isEmpty { load() } }
     }
 }

@@ -85,7 +85,8 @@ struct ServiceError: LocalizedError {
         let value = result.str("token")
         guard !value.isEmpty, !result.obj("user").isEmpty else { throw ServiceError(message:"登录响应不完整") }
         session = value; user = result.obj("user"); signedIn = true
-        if !Vault.store(value) { status = "钥匙串不可用，仅本次使用有效。" }
+        snapshot = [:]
+        if !Vault.store(value) { Vault.clear(); status = "钥匙串不可用，仅本次使用有效。" }
     }
 }
 
