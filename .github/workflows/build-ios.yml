@@ -35,7 +35,7 @@ jobs:
           mkdir -p .build
           xcrun --sdk macosx clang -std=c11 -Wall -Wextra -Werror ios/tests/core.c -o .build/core
           .build/core
-          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -import-objc-header ios/Core.h ios/Library.swift ios/Matching.swift ios/tests/LibraryChecks.swift -o .build/state
+          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -import-objc-header ios/Core.h ios/Library.swift ios/Matching.swift ios/Catalog.swift ios/tests/LibraryChecks.swift -o .build/state
           .build/state
       - name: Build and verify device IPA
         run: bash ios/build.sh 15.0

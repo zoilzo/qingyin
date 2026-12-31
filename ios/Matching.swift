@@ -1,7 +1,8 @@
 import Foundation
 
 struct Hit: Identifiable, Codable, Equatable {
-    let source, key, title, artist, album: String
+    let source, key: String
+    var title, artist, album: String
     let seconds: Double
     var art = ""
     var score = 0
@@ -11,13 +12,17 @@ struct Hit: Identifiable, Codable, Equatable {
 }
 
 enum Match {
+    private static let marker = #"(?i)[(\[【]\s*(live|dj|remix|acoustic|伴奏|纯音乐|钢琴|翻唱|cover|instrumental|karaoke|off\s*vocal|remaster(ed)?|现场|演唱会|改编|混音|舞曲|加速|慢速|片段|试听|铃声|剪辑|串烧|抢听|预告|\d+\s*秒)[^)】\]]*[)】\]]"#
+    private static let guest = #"(?i)[(\[【]\s*(?:with|feat\.?|ft\.?|合唱|对唱|群星)[^)】\]]*[)】\]]"#
     static func norm(_ value: String) -> String {
-        let simple = value.applyingTransform(StringTransform("Traditional-Simplified"), reverse: false) ?? value
-        return simple.lowercased().replacingOccurrences(of: #"【[^】]*】|\([^)]*\)|（[^）]*）|\[[^\]]*\]|[^\p{L}\p{N}]"#, with: "", options: .regularExpression)
+        let clean = value.replacingOccurrences(of:marker,with:" ",options:.regularExpression)
+            .replacingOccurrences(of:guest,with:" ",options:.regularExpression)
+        let simple = clean.applyingTransform(StringTransform("Traditional-Simplified"), reverse: false) ?? clean
+        return simple.lowercased().replacingOccurrences(of: #"[^\p{L}\p{N}]"#, with: "", options: .regularExpression)
     }
 
     static func version(_ s: String) -> Bool {
-        s.range(of: #"(?i)现场|現場|演唱会|翻唱|伴奏|混音|纯音乐|加速|慢速|\b(live|remix|instrumental|cover|mix|dj|acoustic)\b"#, options: .regularExpression) != nil
+        s.range(of: marker, options: .regularExpression) != nil
     }
 
     // OnlineMeta.score, Android c61f9fc. Integer points keep ties deterministic.
@@ -41,10 +46,10 @@ enum Match {
         else if by.contains(who) { points += 35; why.append("同歌手") }
         else if by.contains(where: { who.contains($0) || $0.contains(who) }) { points += 20; why.append("歌手部分一致") }
         else { points -= 55; why.append("不同歌手") }
-        let fragment = "片段|试听|剪辑|铃声|串烧"
+        let fragment = "片段|试听|剪辑|铃声|抢听|串烧"
         if !version(h.title) && h.title.range(of: fragment, options: .regularExpression) != nil &&
             song.title.range(of: fragment, options: .regularExpression) == nil { points -= 55; why.append("片段") }
-        if h.album.range(of: "(?i)演唱会|现场|\\blive\\b", options: .regularExpression) != nil {
+        if h.album.range(of: "(?i)演唱会|现场|live|concert|tour|精选|合辑|compilation|remix|伴奏|纯音乐|翻唱", options: .regularExpression) != nil {
             points -= 25; why.append("现场专辑")
         }
         if timed {
@@ -56,18 +61,30 @@ enum Match {
         return h
     }
 
+    static func consensus(_ hits: [Hit]) -> Hit? {
+        let groups = Dictionary(grouping:hits.filter { $0.score >= 48 }) { hit in
+            norm(hit.title)+"|"+norm(hit.artist.components(separatedBy:CharacterSet(charactersIn:"/、&")).first ?? "")
+        }
+        func weight(_ list: [Hit]) -> Int {
+            Set(list.map(\.source)).count * 100 + (list.map(\.score).max() ?? 0)
+        }
+        guard let group = groups.keys.sorted().compactMap({ groups[$0] }).max(by:{ weight($0) < weight($1) }),
+              var result = group.first else { return nil }
+        let votes = Set(group.map(\.source)).count
+        func vote(_ key: KeyPath<Hit,String>) -> String {
+            let values = group.map{$0[keyPath:key]}.filter{!$0.isEmpty}
+            let counts = Dictionary(grouping:values,by:{$0})
+            return values.max { (counts[$0]?.count ?? 0) < (counts[$1]?.count ?? 0) } ?? ""
+        }
+        result.title = vote(\.title); result.artist = vote(\.artist); result.album = vote(\.album)
+        result.score += 10*(votes-1)
+        result.reasons.append("\(votes) 源投票")
+        return result
+    }
+
     static func candidates(_ raw: [Hit], song: Song) -> [Hit] {
         let hits = raw.compactMap { rank($0, song) }.filter { $0.score >= 0 }
-        return hits.map { h -> Hit in
-            var result = h
-            let votes = Set(hits.filter { $0.score >= 48 && norm($0.title) == norm(h.title) &&
-                norm($0.artist) == norm(h.artist) && version($0.title) == version(h.title) }.map(\.source))
-            if votes.count > 1 && h.score >= 48 {
-                result.score += (votes.count - 1) * 10
-                result.reasons.append("\(votes.count) 源一致")
-            }
-            return result
-        }.sorted { $0.score == $1.score ? $0.id < $1.id : $0.score > $1.score }
+        return hits.sorted { $0.score == $1.score ? $0.id < $1.id : $0.score > $1.score }
     }
 }
 

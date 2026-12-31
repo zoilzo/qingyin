@@ -52,6 +52,7 @@ struct Studio: View {
             .navigationBarItems(trailing: Button("关闭") { presentation.wrappedValue.dismiss() })
         }.navigationViewStyle(StackNavigationViewStyle())
         .onAppear {
+            open = true
             title = song.title; artist = song.artist; album = song.album
             do { details = try Details.load(song.id); refresh() }
             catch { readOnly = true; message = "无法读取已有记录，已停止写入。" }
@@ -179,7 +180,7 @@ struct Studio: View {
         let query = Song(id:song.id,file:song.file,title:auto ? song.title:title,artist:auto ? song.artist:artist,album:album,length:song.length)
         Task {
             hits = await Catalog.search(query)
-            if auto, let best = hits.first, best.score >= 60 { await apply(best,false); return }
+            if auto, let best = Match.consensus(hits), best.score >= 60 { await apply(best,false); return }
             message = hits.isEmpty ? "来源不可用或无结果，可手动编辑。" : (auto ? "分数不足，请手动选择。" : "分数用于排序，点选后确认。")
             busy = false
         }
@@ -189,7 +190,7 @@ struct Studio: View {
         let data = await Catalog.image(h)
         guard current, open, let stored = try? Details.load(song.id),
               manual || !stored.confirmed, details.accept(h,manual:manual) else { return }
-        if manual || artist.isEmpty || artist == "未知歌手" { artist = h.artist.isEmpty ? song.artist : h.artist }
+        if manual || song.artist.isEmpty || song.artist == "未知歌手" { artist = h.artist.isEmpty ? song.artist : h.artist }
         else { artist = song.artist }
         title = manual ? h.title:song.title
         album = manual || song.album.isEmpty ? h.album:song.album
